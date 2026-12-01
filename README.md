@@ -7,7 +7,7 @@ Zirox-openwrt is a fully native iOS app for managing OpenWrt routers. No WebView
 - 平台 / Platform：iOS 26（只做 iOS 26 原生，不做旧系统降级兼容）
 - 语言 / Language：Swift / SwiftUI
 - Bundle ID：`app.openwrtmanager.ios`
-- 版本 / Version：0.3.0（见 `project.yml`）
+- 版本 / Version：0.4.0（见 `project.yml`）
 - 仓库性质：私有项目，与 OpenWrt 官方无隶属关系
 
 ## 功能全景 Features
