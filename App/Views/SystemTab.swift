@@ -343,12 +343,23 @@ struct StartupView: View {
 struct CrontabView: View {
     @Environment(RouterStore.self) private var store
     @State private var state: LoadState<String> = .loading
+    @State private var showingEditor = false
+    @State private var editorText = ""
 
     var body: some View {
         List {
             switch state {
             case .loading:
-                ProgressView("正在读取计划任务…")
+                Section {
+                    HStack(spacing: AppSpacing.sm) {
+                        ProgressView()
+                        Text("正在读取计划任务…")
+                    }
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppPalette.muted)
+                    SkeletonGroup(rows: 3)
+                        .listRowInsets(EdgeInsets())
+                }
             case .failed(let message):
                 ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let text):
@@ -384,6 +395,24 @@ struct CrontabView: View {
         }
         .navigationTitle("计划任务")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if case .loaded(let text) = state, store.fileClient != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        AppHaptics.selection()
+                        editorText = text
+                        showingEditor = true
+                    } label: {
+                        Label("编辑", systemImage: "square.and.pencil")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditor) {
+            CrontabEditorSheet(initialText: editorText) { updated in
+                state = .loaded(updated)
+            }
+        }
         .task { await load() }
     }
 
@@ -402,6 +431,115 @@ struct CrontabView: View {
         }
         do { state = .loaded(try await client.fileRead(path: "/etc/crontabs/root")) }
         catch { state = .failed(FriendlyError.message(error)) }
+    }
+}
+
+private struct CrontabEditorSheet: View {
+    @Environment(RouterStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let initialText: String
+    let onSaved: (String) -> Void
+
+    @State private var text: String
+    @State private var confirming = false
+    @State private var saving = false
+    @State private var error: String?
+
+    init(initialText: String, onSaved: @escaping (String) -> Void) {
+        self.initialText = initialText
+        self.onSaved = onSaved
+        self._text = State(initialValue: initialText)
+    }
+
+    private var syntaxIssues: [Int] {
+        var invalidLines: [Int] = []
+        for (index, rawLine) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            let fields = line.split(whereSeparator: \.isWhitespace)
+            let validSpecial = line.hasPrefix("@") && fields.count >= 2
+            let validStandard = fields.count >= 6
+            if !validSpecial && !validStandard {
+                invalidLines.append(index + 1)
+            }
+        }
+        return invalidLines
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("crontab 内容") {
+                    TextEditor(text: $text)
+                        .font(AppTypography.metadata.monospaced())
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .frame(minHeight: 220)
+                }
+                if !syntaxIssues.isEmpty {
+                    Section {
+                        Text(L10n.format("第 %@ 行格式可能不完整（标准条目需 5 段时间和命令）。",
+                                         syntaxIssues.map(String.init).joined(separator: L10n.string("、"))))
+                            .font(AppTypography.secondary)
+                            .foregroundStyle(AppPalette.orange)
+                    }
+                }
+                if let error {
+                    Section {
+                        ErrorStateView(message: error)
+                    }
+                }
+                Section {
+                    Text("保存将写入 /etc/crontabs/root，回读校验内容一致后尝试重载 cron 服务。")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppPalette.muted)
+                }
+            }
+            .navigationTitle("编辑计划任务")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                        .disabled(saving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { confirming = true }
+                        .disabled(saving || text == initialText || !syntaxIssues.isEmpty)
+                }
+            }
+            .confirmationDialog("确定保存计划任务？", isPresented: $confirming, titleVisibility: .visible) {
+                Button("保存并验证") { Task { await save() } }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("将覆盖路由器上的 /etc/crontabs/root 并尝试重载 cron 服务。")
+            }
+        }
+    }
+
+    private func save() async {
+        guard let fileClient = store.fileClient else {
+            error = L10n.string("未连接路由器。")
+            return
+        }
+        saving = true
+        error = nil
+        defer { saving = false }
+        let normalized = text.isEmpty || text.hasSuffix("\n") ? text : text + "\n"
+        do {
+            try await fileClient.writeTextVerified(path: "/etc/crontabs/root", content: normalized)
+            _ = try? await store.performServiceAction(name: "cron", action: .restart)
+            ToastCenter.shared.show(L10n.string("计划任务已保存并重载"), tone: .success)
+            EventLogStore.shared.append(
+                category: .operation, kind: .configuration,
+                title: L10n.string("计划任务已更新"),
+                detail: L10n.string("已写入 /etc/crontabs/root 并回读验证一致。"),
+                routerID: store.activeProfile?.id.uuidString)
+            onSaved(normalized)
+            dismiss()
+        } catch {
+            self.error = FriendlyError.message(error)
+            AppHaptics.error()
+        }
     }
 }
 
@@ -431,7 +569,16 @@ struct MountsView: View {
             }
             switch state {
             case .loading:
-                ProgressView("正在读取挂载点…")
+                Section {
+                    HStack(spacing: AppSpacing.sm) {
+                        ProgressView()
+                        Text("正在读取挂载点…")
+                    }
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppPalette.muted)
+                    SkeletonGroup(rows: 3)
+                        .listRowInsets(EdgeInsets())
+                }
             case .failed(let message):
                 ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let mounts):
@@ -452,9 +599,25 @@ struct MountsView: View {
                     TermLabel(text: "挂载点", term: "挂载点")
                 }
             }
+            Section {
+                NavigationLink {
+                    UCIConfigView(title: "挂载点配置", configNames: ["fstab"])
+                } label: {
+                    Label("管理挂载点配置（fstab）", systemImage: "externaldrive.badge.plus")
+                }
+            }
         }
         .navigationTitle("挂载点")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    UCIConfigView(title: "挂载点配置", configNames: ["fstab"])
+                } label: {
+                    Text("配置")
+                }
+            }
+        }
         .task { await load() }
     }
 

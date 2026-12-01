@@ -22,6 +22,7 @@ enum ConfigReloadMap {
         case "luci_socat": return ["socat"]
         case "zerotier": return ["zerotier"]
         case "webdav": return ["webdav"]
+        case "fstab": return ["fstab"]
         default: return []
         }
     }
@@ -124,6 +125,7 @@ struct TransactionConfirmationView: View {
             let receipt = try await store.executeConfiguration(plan: plan, reloadServices: reloadServices)
             resultMessage = "已应用 \(receipt.editCount) 项修改并回读验证通过。"
             phase = .succeeded
+            ToastCenter.shared.show(L10n.string("配置已应用并验证通过"), tone: .success)
             // The records surface (package C) is fed here, at the one
             // gate every configuration write passes through.
             EventLogStore.shared.append(
@@ -135,6 +137,7 @@ struct TransactionConfirmationView: View {
         } catch {
             resultMessage = FriendlyError.message(error)
             phase = .failed
+            AppHaptics.error()
             EventLogStore.shared.append(
                 category: .operation, kind: .configuration,
                 title: L10n.format("配置更新失败：%@", plan.original.name),

@@ -17,6 +17,7 @@ struct SummaryBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: AppSpacing.sm) {
             Image(systemName: icon).font(.system(size: 17)).foregroundStyle(tint)
+                .accessibilityHidden(true)
             Text(summary.headline)
                 .font(AppTypography.reading.weight(.medium))
                 .foregroundStyle(AppPalette.text)
@@ -25,7 +26,7 @@ struct SummaryBanner: View {
         }
         .padding(AppSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(soft, in: RoundedRectangle(cornerRadius: AppRadius.md))
+        .background(soft, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
     }
 
     private var icon: String {
@@ -109,11 +110,12 @@ struct GradeChip: View {
     var body: some View {
         HStack(spacing: AppSpacing.xs) {
             Circle().fill(grade.tint).frame(width: 7, height: 7)
+                .accessibilityHidden(true)
             Text(strength ? grade.strengthLabel : grade.label)
                 .font(AppTypography.metadata.weight(.medium))
         }
         .foregroundStyle(grade.tint)
-        .padding(.horizontal, AppSpacing.sm).padding(.vertical, 3)
+        .padding(.horizontal, AppSpacing.sm).padding(.vertical, AppSpacing.xs)
         // Neutral ground (package P): the chip's semantic color
         // lives in its dot and its label glyphs only — a capsule
         // background is a fill, and fills never wear a status color.
@@ -124,6 +126,7 @@ struct GradeChip: View {
 struct MeterBar: View {
     let fraction: Double
     let grade: HealthGrade
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -131,6 +134,7 @@ struct MeterBar: View {
                 Capsule().fill(AppPalette.line)
                 Capsule().fill(grade.meterFill)
                     .frame(width: proxy.size.width * CGFloat(min(max(fraction, 0), 1)))
+                    .animation(AppMotion.resolve(AppMotion.smooth, reduceMotion: reduceMotion), value: fraction)
             }
         }
         .frame(height: 6)
@@ -148,18 +152,23 @@ struct RatedMetricCard: View {
     var symbol: String? = nil
     let fraction: Double?
     let grade: HealthGrade
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack(spacing: AppSpacing.sm) {
                 if let symbol {
                     Image(systemName: symbol).foregroundStyle(AppPalette.accent)
+                        .accessibilityHidden(true)
                 }
                 Text(L10n.key(title)).font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
                 Spacer(minLength: 0)
                 GradeChip(grade: grade)
             }
             Text(L10n.key(value)).font(AppTypography.title).foregroundStyle(AppPalette.text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(AppMotion.resolve(AppMotion.smooth, reduceMotion: reduceMotion), value: value)
                 .lineLimit(2).minimumScaleFactor(0.7)
             if let fraction {
                 MeterBar(fraction: fraction, grade: grade)
@@ -171,7 +180,7 @@ struct RatedMetricCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.md)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppRadius.md))
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
     }
 }
 
@@ -207,8 +216,13 @@ struct TermHint: View {
 
     var body: some View {
         if let entry = Glossary.lookup(term) {
-            Button { showing = true } label: {
+            Button {
+                AppHaptics.selection()
+                showing = true
+            } label: {
                 Image(systemName: "questionmark.circle").font(AppTypography.metadata)
+                    .padding(AppSpacing.xs)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(AppPalette.accent)
@@ -260,6 +274,7 @@ struct RawDataSection<Content: View>: View {
                 Text(L10n.key(title))
                     .font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
             }
+            .sensoryFeedback(.selection, trigger: expanded)
         }
     }
 }

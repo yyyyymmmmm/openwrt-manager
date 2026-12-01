@@ -79,6 +79,50 @@ enum AppTypography {
     static let chrome: Font = .caption2
 }
 
+enum AppMotion {
+    static let snappy: Animation = .spring(response: 0.28, dampingFraction: 0.86)
+    static let smooth: Animation = .spring(response: 0.36, dampingFraction: 0.90)
+
+    static func resolve(_ animation: Animation = snappy, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : animation
+    }
+
+    static func perform(_ reduceMotion: Bool, _ animation: Animation = snappy, _ body: () -> Void) {
+        if reduceMotion {
+            body()
+        } else {
+            withAnimation(animation, body)
+        }
+    }
+}
+
+@MainActor
+enum AppHaptics {
+    static func selection() {
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    static func light() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    static func medium() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    static func success() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func warning() {
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+
+    static func error() {
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+    }
+}
+
 struct AppBrandIcon: View {
     let size: CGFloat
 
@@ -101,7 +145,7 @@ struct AppPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if !title.isEmpty {
-                    VStack(alignment: .leading, spacing: setup ? 12 : 6) {
+                    VStack(alignment: .leading, spacing: setup ? AppSpacing.md : AppSpacing.xs) {
                         Text(L10n.key(title)).font(AppTypography.title).accessibilityAddTraits(.isHeader)
                         if let subtitle {
                             Text(L10n.key(subtitle))
@@ -111,13 +155,13 @@ struct AppPage<Content: View>: View {
                                 .lineSpacing(setup ? 4 : 1)
                         }
                     }
-                    .padding(.top, setup ? 18 : 5)
-                    .padding(.bottom, setup ? 28 : 18)
+                    .padding(.top, setup ? AppSpacing.lg : AppSpacing.xs)
+                    .padding(.bottom, setup ? AppSpacing.xl : AppSpacing.lg)
                 }
                 content
             }
-            .padding(.horizontal, setup ? 24 : 18)
-            .padding(.bottom, 24)
+            .padding(.horizontal, setup ? AppSpacing.xl : AppSpacing.lg)
+            .padding(.bottom, AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(AppPalette.canvas.ignoresSafeArea())
@@ -132,11 +176,11 @@ struct AppSection<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             if !title.isEmpty {
                 Text(L10n.key(title)).font(AppTypography.secondary.weight(.medium))
                     .foregroundStyle(AppPalette.muted)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, AppSpacing.sm)
                     .accessibilityAddTraits(.isHeader)
             }
             content
@@ -144,10 +188,10 @@ struct AppSection<Content: View>: View {
                 Text(L10n.key(note)).font(AppTypography.secondary)
                     .foregroundStyle(AppPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, AppSpacing.sm)
             }
         }
-        .padding(.top, 23)
+        .padding(.top, AppSpacing.xl)
     }
 }
 
@@ -156,7 +200,7 @@ struct AppGroup<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 15))
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
     }
 }
 
@@ -176,25 +220,26 @@ struct AppRow: View {
     var chevron = false
     var destructive = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: AppSpacing.md) {
             if let symbol {
                 Image(systemName: symbol).font(.system(size: 19))
                     .foregroundStyle(destructive ? AppPalette.red : AppPalette.muted)
-                    .frame(width: 26, height: 30).accessibilityHidden(true)
+                    .frame(width: iconWidth, height: iconWidth).accessibilityHidden(true)
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { copy; trailing }
-                VStack(alignment: .leading, spacing: 6) { copy; trailing }
+                HStack(spacing: AppSpacing.md) { copy; trailing }
+                VStack(alignment: .leading, spacing: AppSpacing.xs) { copy; trailing }
             }
             if chevron {
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium))
                     .foregroundStyle(AppPalette.muted).accessibilityHidden(true)
             }
         }
-        .frame(minHeight: 45)
-        .padding(.horizontal, 12).padding(.vertical, 7)
+        .frame(minHeight: 48)
+        .padding(.horizontal, AppSpacing.md).padding(.vertical, AppSpacing.sm)
         .contentShape(Rectangle())
     }
 
@@ -235,8 +280,8 @@ struct StatusBadge: View {
             Text(L10n.key(title)).font(AppTypography.metadata.weight(.medium))
         }
         .foregroundStyle(good ? AppPalette.green : AppPalette.muted)
-        .padding(.horizontal, 7).padding(.vertical, 4)
-        .background(AppPalette.canvas, in: RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, AppSpacing.sm).padding(.vertical, AppSpacing.xs)
+        .background(AppPalette.canvas, in: RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -244,6 +289,7 @@ struct StatusBadge: View {
 struct AppPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppTypography.reading.weight(.semibold))
@@ -251,10 +297,13 @@ struct AppPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(colorScheme == .dark ? AppPalette.canvas : .white)
             .background(AppPalette.accent.opacity(enabled ? (configuration.isPressed ? 0.82 : 1) : 0.45),
                         in: RoundedRectangle(cornerRadius: 16))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
 struct AppSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(AppTypography.reading.weight(.medium))
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -262,6 +311,8 @@ struct AppSecondaryButtonStyle: ButtonStyle {
             .background(AppPalette.surface.opacity(configuration.isPressed ? 0.7 : 1),
                         in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppPalette.line, lineWidth: 0.5))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
@@ -269,22 +320,29 @@ struct AppSearchField: View {
     let prompt: String
     @Binding var text: String
     var identifier = "searchField"
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(AppPalette.muted)
+                .accessibilityHidden(true)
             TextField(prompt, text: $text,
                       prompt: Text(verbatim: prompt).foregroundStyle(AppPalette.muted))
                 .font(AppTypography.reading)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .accessibilityIdentifier(identifier)
             if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                Button {
+                    AppHaptics.selection()
+                    AppMotion.perform(reduceMotion) { text = "" }
+                } label: { Image(systemName: "xmark.circle.fill") }
                     .foregroundStyle(AppPalette.muted).frame(width: 44, height: 44)
                     .accessibilityLabel("清除搜索")
+                    .transition(.opacity)
             }
         }
-        .padding(.horizontal, 11).frame(minHeight: 44)
-        .background(AppPalette.line.opacity(0.65), in: RoundedRectangle(cornerRadius: 11))
+        .padding(.horizontal, AppSpacing.md).frame(minHeight: 44)
+        .background(AppPalette.line.opacity(0.65), in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: text.isEmpty)
     }
 }
 
@@ -292,8 +350,12 @@ struct FilterButton: View {
     let title: String
     let selected: Bool
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        Button(action: action) {
+        Button {
+            AppHaptics.selection()
+            AppMotion.perform(reduceMotion, AppMotion.snappy, action)
+        } label: {
             Text(L10n.key(title)).font(AppTypography.secondary.weight(selected ? .semibold : .medium))
                 .padding(.horizontal, 12).frame(minHeight: 44)
                 .foregroundStyle(selected ? AppPalette.accentStrong : AppPalette.muted)
@@ -301,6 +363,7 @@ struct FilterButton: View {
                             in: Capsule())
         }
         .buttonStyle(.plain)
+        .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -320,18 +383,22 @@ struct ReadStatus: View {
                     Text("已有数据读取时间 · \(updatedAt.formatted(date: .omitted, time: .shortened))")
                 }
                 Button("重新读取") {
+                    AppHaptics.light()
                     if let retry { retry() }
                     else { Task { await store.refresh() } }
                 }.disabled(loading ?? store.isRefreshing)
             }
             .font(AppTypography.secondary).foregroundStyle(AppPalette.orange)
-            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppPalette.orangeSoft, in: RoundedRectangle(cornerRadius: 13))
-            .padding(.bottom, 12)
+            .padding(AppSpacing.md).frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppPalette.orangeSoft, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+            .padding(.bottom, AppSpacing.md)
         } else if (loading ?? store.isRefreshing) && updatedAt == nil {
-            HStack(spacing: 8) { ProgressView(); Text("正在读取路由器信息…") }
-                .font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
-                .padding(.bottom, 12)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) { ProgressView(); Text("正在读取路由器信息…") }
+                    .font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
+                SkeletonGroup(rows: 3)
+            }
+            .padding(.bottom, 12)
         }
         if let storageError = store.storageError {
             Text(storageError).font(AppTypography.secondary).foregroundStyle(AppPalette.orange)
@@ -342,17 +409,22 @@ struct ReadStatus: View {
 
 struct RootPageHeader: View {
     @Environment(RouterStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var showingRouterPicker: Bool
     @State private var showingSearch = false
 
     var body: some View {
         HStack(spacing: 8) {
-            Button { showingRouterPicker = true } label: {
+            Button {
+                AppHaptics.selection()
+                showingRouterPicker = true
+            } label: {
                 HStack(spacing: 9) {
                     Image(systemName: "wifi.router").font(.system(size: 20))
                         .foregroundStyle(AppPalette.accent)
                         .frame(width: 36, height: 36)
                         .background(AppPalette.accentSoft, in: RoundedRectangle(cornerRadius: 11))
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(store.activeProfile?.name ?? "未连接")
                             .font(AppTypography.secondary.weight(.semibold)).foregroundStyle(AppPalette.text)
@@ -360,24 +432,30 @@ struct RootPageHeader: View {
                             .font(AppTypography.metadata).foregroundStyle(AppPalette.muted).lineLimit(1)
                     }
                     Image(systemName: "chevron.down").font(.system(size: 9)).foregroundStyle(AppPalette.muted)
+                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 48)
             }
             .buttonStyle(.plain).accessibilityLabel("切换或添加路由器").disabled(store.isMutating || store.pendingConfiguration != nil)
             Spacer(minLength: 0)
-            Button { Task { await store.refresh() } } label: {
-                Group {
-                    if store.isRefreshing { ProgressView() }
-                    else { Image(systemName: "arrow.clockwise").font(.system(size: 19)) }
-                }.frame(width: 44, height: 44)
+            Button {
+                AppHaptics.light()
+                Task { await store.refresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise").font(.system(size: 19))
+                    .symbolEffect(.rotate, isActive: store.isRefreshing && !reduceMotion)
+                    .frame(width: 44, height: 44)
             }
             .disabled(store.isRefreshing).accessibilityLabel("刷新路由器状态")
-            Button { showingSearch = true } label: {
+            Button {
+                AppHaptics.selection()
+                showingSearch = true
+            } label: {
                 Image(systemName: "magnifyingglass").font(.system(size: 19)).frame(width: 44, height: 44)
             }
             .accessibilityLabel("搜索管理功能")
         }
-        .padding(.horizontal, 18).frame(minHeight: 61)
+        .padding(.horizontal, AppSpacing.lg).frame(minHeight: 56)
         .foregroundStyle(AppPalette.accent).background(AppPalette.canvas)
         .sheet(isPresented: $showingSearch) { ManagementSearchView().presentationDragIndicator(.visible) }
     }
@@ -404,9 +482,15 @@ struct ManagementSearchView: View {
                             AppRow(title: "没有匹配的页面", detail: "这台路由器未发现对应功能，或发现尚未完成。")
                         } else {
                             ForEach(results) { page in
-                                AppRow(title: page.title,
-                                       detail: page.tab.title + (page.isGenericFallback ? L10n.string(" · 通用页") : ""))
-                                if page.id != results.last?.id { AppDivider() }
+                                NavigationLink {
+                                    PageDestination(page: page)
+                                } label: {
+                                    AppRow(title: page.title,
+                                           detail: page.tab.title + (page.isGenericFallback ? L10n.string(" · 通用页") : ""),
+                                           chevron: true)
+                                }
+                                .buttonStyle(.plain)
+                                if page.id != results.last?.id { AppDivider(inset: 12) }
                             }
                         }
                     }

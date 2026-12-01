@@ -37,6 +37,12 @@ struct RootView: View {
         .environment(EventLogStore.shared)
         .environment(appLock)
         .environment(sshTrust)
+        .environment(ToastCenter.shared)
+        .overlay(alignment: .top) {
+            if !appLock.isLocked {
+                ToastOverlay()
+            }
+        }
         .sheet(isPresented: $showingRouterPicker) {
             ConnectFlowView(isModal: true)
                 .presentationDragIndicator(.visible)

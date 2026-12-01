@@ -3,3 +3,9 @@
 # literal is legitimately outside the String Catalog / KitL10n table,
 # for the reason stated in the comment above it. Keep this list short;
 # user-visible copy belongs in the catalog, not here.
+
+# ErrorStateView recovery-hint classifier matches KitErrorSummary localized labels (never displayed raw)
+权限不足
+连接超时
+网络错误
+登录失败

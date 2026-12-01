@@ -21828,6 +21828,686 @@
           }
         }
       }
+    },
+    "编辑无线网络（名称、密码、加密）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑无线网络（名称、密码、加密）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Wi-Fi Networks (SSID, Password, Security)"
+          }
+        }
+      }
+    },
+    "无线网络设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线网络设置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Settings"
+          }
+        }
+      }
+    },
+    "正在读取无线配置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取无线配置…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading wireless configuration…"
+          }
+        }
+      }
+    },
+    "路由器未返回可编辑的无线网络接口（wifi-iface）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路由器未返回可编辑的无线网络接口（wifi-iface）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The router did not return any editable wireless interfaces (wifi-iface)."
+          }
+        }
+      }
+    },
+    "启用此无线网络": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用此无线网络"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable This Network"
+          }
+        }
+      }
+    },
+    "网络名称（SSID）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络名称（SSID）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Name (SSID)"
+          }
+        }
+      }
+    },
+    "加密方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密方式"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security"
+          }
+        }
+      }
+    },
+    "无线密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线密码"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Password"
+          }
+        }
+      }
+    },
+    "密码至少需要 8 位字符。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码至少需要 8 位字符。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password must be at least 8 characters."
+          }
+        }
+      }
+    },
+    "不加密（开放）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不加密（开放）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None (Open)"
+          }
+        }
+      }
+    },
+    "WPA2/WPA3 混合": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2/WPA3 混合"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2/WPA3 Mixed"
+          }
+        }
+      }
+    },
+    "修改无线名称或密码后，当前通过 Wi-Fi 连接的设备会短暂断开并需要重新连接。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改无线名称或密码后，当前通过 Wi-Fi 连接的设备会短暂断开并需要重新连接。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing the Wi-Fi name or password will briefly disconnect Wi-Fi devices, which will need to reconnect."
+          }
+        }
+      }
+    },
+    "配置已应用并验证通过": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已应用并验证通过"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration applied and verified"
+          }
+        }
+      }
+    },
+    "建议：检查路由器账户权限，或在路由器侧补齐 luci-app-zirox 授权文件后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议：检查路由器账户权限，或在路由器侧补齐 luci-app-zirox 授权文件后重试。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Check your router account permissions, or install the luci-app-zirox ACL file on the router and try again."
+          }
+        }
+      }
+    },
+    "建议：确认手机与路由器在同一网络，并在 iOS 系统设置中允许本 App 访问本地网络。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议：确认手机与路由器在同一网络，并在 iOS 系统设置中允许本 App 访问本地网络。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Make sure your phone and router are on the same network, and allow Local Network access for this app in iOS Settings."
+          }
+        }
+      }
+    },
+    "建议：核对路由器 HTTPS 证书指纹与设备时间，或确认访问地址协议是否正确。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议：核对路由器 HTTPS 证书指纹与设备时间，或确认访问地址协议是否正确。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Verify the router's HTTPS certificate fingerprint and device clock, or check whether the address uses the right protocol."
+          }
+        }
+      }
+    },
+    "建议：核对路由器管理员用户名与密码，或在路由器切换页重新登录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议：核对路由器管理员用户名与密码，或在路由器切换页重新登录。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Verify the router administrator username and password, or sign in again from the router switcher."
+          }
+        }
+      }
+    },
+    "快捷编辑": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷编辑"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Edit"
+          }
+        }
+      }
+    },
+    "管理端口转发规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理端口转发规则"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage Port Forwarding Rules"
+          }
+        }
+      }
+    },
+    "TCP 与 UDP": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP 与 UDP"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP & UDP"
+          }
+        }
+      }
+    },
+    "暂无端口转发规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无端口转发规则"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Port Forwarding Rules"
+          }
+        }
+      }
+    },
+    "点击下方按钮新增端口转发（DNAT）规则，保存前可预览完整变更。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击下方按钮新增端口转发（DNAT）规则，保存前可预览完整变更。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap below to add a port forwarding (DNAT) rule. You can review the full diff before saving."
+          }
+        }
+      }
+    },
+    "规则名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则名称"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule Name"
+          }
+        }
+      }
+    },
+    "外部端口（如 8080 或 8000-8010）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部端口（如 8080 或 8000-8010）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External Port (e.g. 8080 or 8000-8010)"
+          }
+        }
+      }
+    },
+    "内部 IP 地址（如 192.168.1.100）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内部 IP 地址（如 192.168.1.100）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internal IP Address (e.g. 192.168.1.100)"
+          }
+        }
+      }
+    },
+    "内部端口（留空则同外部端口）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内部端口（留空则同外部端口）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internal Port (blank = same as external)"
+          }
+        }
+      }
+    },
+    "请填写外部端口与内部 IP 地址。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请填写外部端口与内部 IP 地址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter both the external port and internal IP address."
+          }
+        }
+      }
+    },
+    "删除此规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除此规则"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete This Rule"
+          }
+        }
+      }
+    },
+    "新增端口转发规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增端口转发规则"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Port Forwarding Rule"
+          }
+        }
+      }
+    },
+    "crontab 内容": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "crontab 内容"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crontab Content"
+          }
+        }
+      }
+    },
+    "第 %@ 行格式可能不完整（标准条目需 5 段时间和命令）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %@ 行格式可能不完整（标准条目需 5 段时间和命令）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %@ may be incomplete (standard entries need 5 schedule fields and a command)."
+          }
+        }
+      }
+    },
+    "保存将写入 /etc/crontabs/root，回读校验内容一致后尝试重载 cron 服务。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存将写入 /etc/crontabs/root，回读校验内容一致后尝试重载 cron 服务。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving writes /etc/crontabs/root, verifies the read-back content, and tries to reload the cron service."
+          }
+        }
+      }
+    },
+    "编辑计划任务": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑计划任务"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Scheduled Tasks"
+          }
+        }
+      }
+    },
+    "确定保存计划任务？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确定保存计划任务？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save scheduled tasks?"
+          }
+        }
+      }
+    },
+    "将覆盖路由器上的 /etc/crontabs/root 并尝试重载 cron 服务。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将覆盖路由器上的 /etc/crontabs/root 并尝试重载 cron 服务。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This will overwrite /etc/crontabs/root on the router and attempt to reload the cron service."
+          }
+        }
+      }
+    },
+    "计划任务已保存并重载": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划任务已保存并重载"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled tasks saved and reloaded"
+          }
+        }
+      }
+    },
+    "计划任务已更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划任务已更新"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled Tasks Updated"
+          }
+        }
+      }
+    },
+    "已写入 /etc/crontabs/root 并回读验证一致。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已写入 /etc/crontabs/root 并回读验证一致。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written to /etc/crontabs/root and verified by read-back."
+          }
+        }
+      }
+    },
+    "挂载点配置": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挂载点配置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mount Point Configuration"
+          }
+        }
+      }
+    },
+    "管理挂载点配置（fstab）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理挂载点配置（fstab）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage Mount Configuration (fstab)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

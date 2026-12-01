@@ -503,6 +503,13 @@ struct FirewallConfigView: View {
                             }
                         }
                     }
+                    Section("快捷编辑") {
+                        NavigationLink {
+                            PortForwardEditorView()
+                        } label: {
+                            Label("管理端口转发规则", systemImage: "arrow.left.arrow.right")
+                        }
+                    }
                 }
             }
         }
@@ -526,6 +533,206 @@ struct FirewallConfigView: View {
         localization = await client.localization()
         do { state = .loaded(try await client.configuration("firewall")) }
         catch { state = .failed(FriendlyError.message(error)) }
+    }
+}
+
+/// Dedicated editor for firewall port-forwarding (`redirect`) rules:
+/// add, edit, toggle, and delete DNAT rules through the L4 transaction gate.
+struct PortForwardEditorView: View {
+    @Environment(RouterStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var original: RouterConfiguration?
+    @State private var rules: [ConfigurationSection] = []
+    @State private var error: String?
+    @State private var plan: PlanPresentation?
+    @State private var planError: String?
+
+    private static let tcpUdpValue = ["tcp", "udp"].joined(separator: " ")
+
+    private static var protocolPresets: [(value: String, label: String)] {
+        [
+            (tcpUdpValue, "TCP 与 UDP"),
+            ("tcp", "TCP"),
+            ("udp", "UDP"),
+        ]
+    }
+
+    private var hasValidationIssue: Bool {
+        rules.contains { rule in
+            let extPort = (rule.values["src_dport"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+            let destIP = (rule.values["dest_ip"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+            return extPort.isEmpty || destIP.isEmpty
+        }
+    }
+
+    var body: some View {
+        List {
+            if let error {
+                ErrorStateView(message: error) { Task { await load() } }
+            } else if original != nil {
+                if rules.isEmpty {
+                    EmptyStateView(
+                        title: "暂无端口转发规则",
+                        message: "点击下方按钮新增端口转发（DNAT）规则，保存前可预览完整变更。",
+                        symbol: "arrow.left.arrow.right"
+                    )
+                }
+                ForEach($rules) { $rule in
+                    let proto = rule.values["proto"]?.stringValue ?? Self.tcpUdpValue
+                    let extPort = (rule.values["src_dport"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+                    let destIP = (rule.values["dest_ip"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+                    Section(sectionTitle(for: rule)) {
+                        Toggle("启用此规则", isOn: enabledBinding($rule))
+                        TextField("规则名称", text: stringBinding($rule, "name"))
+                            .autocorrectionDisabled()
+                        Picker("协议", selection: stringBinding($rule, "proto", defaultValue: Self.tcpUdpValue)) {
+                            ForEach(Self.protocolPresets, id: \.value) { preset in
+                                Text(L10n.key(preset.label)).tag(preset.value)
+                            }
+                            if !Self.protocolPresets.contains(where: { $0.value == proto }) {
+                                Text(proto).tag(proto)
+                            }
+                        }
+                        TextField("外部端口（如 8080 或 8000-8010）", text: stringBinding($rule, "src_dport"))
+                            .keyboardType(.numbersAndPunctuation)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        TextField("内部 IP 地址（如 192.168.1.100）", text: stringBinding($rule, "dest_ip"))
+                            .keyboardType(.numbersAndPunctuation)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        TextField("内部端口（留空则同外部端口）", text: stringBinding($rule, "dest_port"))
+                            .keyboardType(.numbersAndPunctuation)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        if extPort.isEmpty || destIP.isEmpty {
+                            Text("请填写外部端口与内部 IP 地址。")
+                                .font(AppTypography.secondary)
+                                .foregroundStyle(AppPalette.orange)
+                        }
+                        Button(role: .destructive) {
+                            AppHaptics.warning()
+                            rules.removeAll { $0.id == rule.id }
+                        } label: {
+                            Label("删除此规则", systemImage: "trash")
+                        }
+                    }
+                }
+                Section {
+                    Button {
+                        AppHaptics.selection()
+                        var number = rules.count + 1
+                        var id = "redirect\(number)"
+                        while rules.contains(where: { $0.id == id }) { number += 1; id = "redirect\(number)" }
+                        rules.append(ConfigurationSection(
+                            id: id,
+                            type: "redirect",
+                            anonymous: true,
+                            values: [
+                                "name": .string(""),
+                                "target": .string("DNAT"),
+                                "src": .string("wan"),
+                                "dest": .string("lan"),
+                                "proto": .string(Self.tcpUdpValue),
+                                "src_dport": .string(""),
+                                "dest_ip": .string(""),
+                                "dest_port": .string(""),
+                                "enabled": .string("1"),
+                            ]
+                        ))
+                    } label: {
+                        Label("新增端口转发规则", systemImage: "plus.circle")
+                    }
+                    if let planError {
+                        Text(planError)
+                            .font(AppTypography.secondary)
+                            .foregroundStyle(AppPalette.red)
+                    }
+                }
+            } else {
+                Section {
+                    HStack(spacing: AppSpacing.sm) {
+                        ProgressView()
+                        Text("正在读取防火墙配置…")
+                    }
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppPalette.muted)
+                    SkeletonGroup(rows: 3)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
+        }
+        .navigationTitle("端口转发")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("保存") { preparePlan() }
+                    .disabled(original == nil || hasValidationIssue)
+            }
+        }
+        .task { await load() }
+        .sheet(item: $plan) { presentation in
+            TransactionConfirmationView(
+                plan: presentation.plan,
+                reloadServices: ConfigReloadMap.services(for: "firewall")
+            ) {
+                dismiss()
+            }
+        }
+    }
+
+    private func sectionTitle(for rule: ConfigurationSection) -> String {
+        let name = (rule.values["name"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+        let extPort = (rule.values["src_dport"]?.stringValue ?? "").trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty && !extPort.isEmpty { return "\(name) · :\(extPort)" }
+        if !name.isEmpty { return name }
+        if !extPort.isEmpty { return ":\(extPort)" }
+        return rule.id
+    }
+
+    private func stringBinding(_ rule: Binding<ConfigurationSection>, _ key: String, defaultValue: String = "") -> Binding<String> {
+        Binding(
+            get: { rule.wrappedValue.values[key]?.stringValue ?? defaultValue },
+            set: { newValue in
+                if newValue.isEmpty && key == "dest_port" {
+                    rule.wrappedValue.values[key] = nil
+                } else {
+                    rule.wrappedValue.values[key] = .string(newValue)
+                }
+            }
+        )
+    }
+
+    private func enabledBinding(_ rule: Binding<ConfigurationSection>) -> Binding<Bool> {
+        Binding(
+            get: { rule.wrappedValue.values["enabled"]?.stringValue != "0" },
+            set: { enabled in
+                rule.wrappedValue.values["enabled"] = .string(enabled ? "1" : "0")
+            }
+        )
+    }
+
+    private func preparePlan() {
+        guard let original else { return }
+        var edited = original
+        edited.sections = original.sections.filter { $0.type != "redirect" } + rules
+        do {
+            plan = try PlanPresentation(plan: ConfigurationPlan(original: original, edited: edited))
+            planError = nil
+        } catch {
+            planError = FriendlyError.message(error)
+        }
+    }
+
+    private func load() async {
+        do {
+            let configuration = try await store.configuration("firewall")
+            original = configuration
+            rules = configuration.sections.filter { $0.type == "redirect" }
+            error = nil
+        } catch {
+            self.error = FriendlyError.message(error)
+        }
     }
 }
 
@@ -838,6 +1045,11 @@ struct WirelessView: View {
             }
             Section {
                 NavigationLink {
+                    WirelessEditorView()
+                } label: {
+                    Label("编辑无线网络（名称、密码、加密）", systemImage: "square.and.pencil")
+                }
+                NavigationLink {
                     UCIConfigView(title: "无线配置", configNames: ["wireless"])
                 } label: {
                     Label("查看全部无线配置", systemImage: "list.bullet.rectangle")
@@ -846,5 +1058,222 @@ struct WirelessView: View {
         }
         .navigationTitle("无线")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    WirelessEditorView()
+                } label: {
+                    Label("编辑", systemImage: "square.and.pencil")
+                }
+            }
+        }
+    }
+}
+
+/// Dedicated editor for OpenWrt wireless networks (`wifi-iface` sections):
+/// edits SSID, passphrase, encryption mode, hidden SSID, and enable state
+/// through the single L4 transaction gate (`TransactionConfirmationView`).
+struct WirelessEditorView: View {
+    @Environment(RouterStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var original: RouterConfiguration?
+    @State private var ifaces: [ConfigurationSection] = []
+    @State private var revealedPasswords: Set<String> = []
+    @State private var error: String?
+    @State private var plan: PlanPresentation?
+    @State private var planError: String?
+
+    private static let encryptionPresets: [(value: String, label: String)] = [
+        ("psk2", "WPA2-PSK"),
+        ("sae-mixed", "WPA2/WPA3 混合"),
+        ("sae", "WPA3-SAE"),
+        ("none", "不加密（开放）"),
+    ]
+
+    private var hasValidationIssue: Bool {
+        ifaces.contains { iface in
+            let enc = iface.values["encryption"]?.stringValue ?? "none"
+            let key = iface.values["key"]?.stringValue ?? ""
+            return enc != "none" && !key.isEmpty && key.count < 8
+        }
+    }
+
+    var body: some View {
+        List {
+            if let error {
+                ErrorStateView(message: error) { Task { await load() } }
+            } else if original != nil {
+                if ifaces.isEmpty {
+                    EmptyStateView(
+                        title: "无无线数据",
+                        message: "路由器未返回可编辑的无线网络接口（wifi-iface）。",
+                        symbol: "wifi.slash"
+                    )
+                } else {
+                    ForEach($ifaces) { $iface in
+                        let enc = iface.values["encryption"]?.stringValue ?? "none"
+                        let key = iface.values["key"]?.stringValue ?? ""
+                        Section(sectionTitle(for: iface)) {
+                            Toggle("启用此无线网络", isOn: enabledBinding($iface))
+                            TextField("网络名称（SSID）", text: stringBinding($iface, "ssid"))
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                            Picker("加密方式", selection: encryptionBinding($iface)) {
+                                ForEach(Self.encryptionPresets, id: \.value) { preset in
+                                    Text(L10n.key(preset.label)).tag(preset.value)
+                                }
+                                if !Self.encryptionPresets.contains(where: { $0.value == enc }) {
+                                    Text(enc).tag(enc)
+                                }
+                            }
+                            if enc != "none" {
+                                HStack(spacing: AppSpacing.sm) {
+                                    if revealedPasswords.contains(iface.id) {
+                                        TextField("无线密码", text: stringBinding($iface, "key"))
+                                            .autocorrectionDisabled()
+                                            .textInputAutocapitalization(.never)
+                                    } else {
+                                        SecureField("无线密码", text: stringBinding($iface, "key"))
+                                            .autocorrectionDisabled()
+                                            .textInputAutocapitalization(.never)
+                                    }
+                                    Button {
+                                        AppHaptics.selection()
+                                        if revealedPasswords.contains(iface.id) {
+                                            revealedPasswords.remove(iface.id)
+                                        } else {
+                                            revealedPasswords.insert(iface.id)
+                                        }
+                                    } label: {
+                                        Image(systemName: revealedPasswords.contains(iface.id) ? "eye.slash" : "eye")
+                                            .foregroundStyle(AppPalette.muted)
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(revealedPasswords.contains(iface.id) ? "隐藏密码" : "显示密码")
+                                }
+                                if !key.isEmpty && key.count < 8 {
+                                    Text("密码至少需要 8 位字符。")
+                                        .font(AppTypography.secondary)
+                                        .foregroundStyle(AppPalette.orange)
+                                }
+                            }
+                            Toggle("隐藏网络", isOn: hiddenBinding($iface))
+                        }
+                    }
+                    Section {
+                        Text("修改无线名称或密码后，当前通过 Wi-Fi 连接的设备会短暂断开并需要重新连接。")
+                            .font(AppTypography.secondary)
+                            .foregroundStyle(AppPalette.muted)
+                        if let planError {
+                            Text(planError)
+                                .font(AppTypography.secondary)
+                                .foregroundStyle(AppPalette.red)
+                        }
+                    }
+                }
+            } else {
+                Section {
+                    HStack(spacing: AppSpacing.sm) {
+                        ProgressView()
+                        Text("正在读取无线配置…")
+                    }
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppPalette.muted)
+                    SkeletonGroup(rows: 3)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
+        }
+        .navigationTitle("无线网络设置")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("保存") { preparePlan() }
+                    .disabled(original == nil || ifaces.isEmpty || hasValidationIssue)
+            }
+        }
+        .task { await load() }
+        .sheet(item: $plan) { presentation in
+            TransactionConfirmationView(
+                plan: presentation.plan,
+                reloadServices: ConfigReloadMap.services(for: "wireless")
+            ) {
+                dismiss()
+            }
+        }
+    }
+
+    private func sectionTitle(for iface: ConfigurationSection) -> String {
+        let ssid = iface.values["ssid"]?.stringValue ?? ""
+        let device = iface.values["device"]?.stringValue ?? ""
+        if !ssid.isEmpty && !device.isEmpty { return "\(ssid) · \(device)" }
+        if !ssid.isEmpty { return ssid }
+        if !device.isEmpty { return device }
+        return iface.id
+    }
+
+    private func stringBinding(_ iface: Binding<ConfigurationSection>, _ key: String) -> Binding<String> {
+        Binding(
+            get: { iface.wrappedValue.values[key]?.stringValue ?? "" },
+            set: { iface.wrappedValue.values[key] = .string($0) }
+        )
+    }
+
+    private func enabledBinding(_ iface: Binding<ConfigurationSection>) -> Binding<Bool> {
+        Binding(
+            get: { iface.wrappedValue.values["disabled"]?.stringValue != "1" },
+            set: { enabled in
+                iface.wrappedValue.values["disabled"] = .string(enabled ? "0" : "1")
+            }
+        )
+    }
+
+    private func hiddenBinding(_ iface: Binding<ConfigurationSection>) -> Binding<Bool> {
+        Binding(
+            get: { iface.wrappedValue.values["hidden"]?.stringValue == "1" },
+            set: { hidden in
+                iface.wrappedValue.values["hidden"] = .string(hidden ? "1" : "0")
+            }
+        )
+    }
+
+    private func encryptionBinding(_ iface: Binding<ConfigurationSection>) -> Binding<String> {
+        Binding(
+            get: { iface.wrappedValue.values["encryption"]?.stringValue ?? "none" },
+            set: { newValue in
+                iface.wrappedValue.values["encryption"] = .string(newValue)
+                if newValue == "none" {
+                    iface.wrappedValue.values["key"] = nil
+                }
+            }
+        )
+    }
+
+    private func preparePlan() {
+        guard let original else { return }
+        var edited = original
+        let updatedByID = Dictionary(uniqueKeysWithValues: ifaces.map { ($0.id, $0) })
+        edited.sections = original.sections.map { section in
+            updatedByID[section.id] ?? section
+        }
+        do {
+            plan = try PlanPresentation(plan: ConfigurationPlan(original: original, edited: edited))
+            planError = nil
+        } catch {
+            planError = FriendlyError.message(error)
+        }
+    }
+
+    private func load() async {
+        do {
+            let configuration = try await store.configuration("wireless")
+            original = configuration
+            ifaces = configuration.sections.filter { $0.type == "wifi-iface" }
+            error = nil
+        } catch {
+            self.error = FriendlyError.message(error)
+        }
     }
 }

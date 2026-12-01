@@ -38,16 +38,21 @@ struct StatusCard: View {
     let value: String
     var detail: String? = nil
     var symbol: String? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack(spacing: AppSpacing.sm) {
                 if let symbol {
                     Image(systemName: symbol).foregroundStyle(AppPalette.accent)
+                        .accessibilityHidden(true)
                 }
                 Text(L10n.key(title)).font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
             }
             Text(L10n.key(value)).font(AppTypography.title).foregroundStyle(AppPalette.text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(AppMotion.resolve(AppMotion.smooth, reduceMotion: reduceMotion), value: value)
                 .lineLimit(2).minimumScaleFactor(0.7)
             if let detail {
                 Text(L10n.key(detail)).font(AppTypography.metadata).foregroundStyle(AppPalette.muted)
@@ -57,6 +62,47 @@ struct StatusCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.md)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppRadius.md))
+    }
+}
+
+// MARK: - Skeleton placeholder
+
+struct SkeletonGroup: View {
+    var rows: Int = 3
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulsing = false
+
+    var body: some View {
+        AppGroup {
+            ForEach(0..<max(rows, 1), id: \.self) { index in
+                HStack(spacing: AppSpacing.md) {
+                    RoundedRectangle(cornerRadius: AppRadius.sm)
+                        .fill(AppPalette.line)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(AppPalette.line)
+                            .frame(width: index.isMultiple(of: 2) ? 140 : 112, height: 14)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(AppPalette.line.opacity(0.65))
+                            .frame(width: index.isMultiple(of: 2) ? 96 : 164, height: 11)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 45)
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, AppSpacing.sm)
+                if index < rows - 1 { AppDivider() }
+            }
+        }
+        .opacity(pulsing ? 0.55 : 1)
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                pulsing = true
+            }
+        }
     }
 }
 
@@ -128,14 +174,45 @@ struct ErrorStateView: View {
     let message: String
     var retry: (() -> Void)? = nil
 
+    private var recoveryHint: String? {
+        if message.contains("权限不足") || message.contains("ACL") || message.contains("rpcd")
+            || message.localizedCaseInsensitiveContains("permission") {
+            return L10n.string("建议：检查路由器账户权限，或在路由器侧补齐 luci-app-zirox 授权文件后重试。")
+        }
+        if message.contains("连接超时") || message.contains("连接失败") || message.contains("网络错误")
+            || message.localizedCaseInsensitiveContains("timeout")
+            || message.localizedCaseInsensitiveContains("connect") {
+            return L10n.string("建议：确认手机与路由器在同一网络，并在 iOS 系统设置中允许本 App 访问本地网络。")
+        }
+        if message.contains("HTTPS")
+            || message.localizedCaseInsensitiveContains("certificate") {
+            return L10n.string("建议：核对路由器 HTTPS 证书指纹与设备时间，或确认访问地址协议是否正确。")
+        }
+        if message.contains("登录失败") || message.contains("密码")
+            || message.localizedCaseInsensitiveContains("sign-in")
+            || message.localizedCaseInsensitiveContains("auth") {
+            return L10n.string("建议：核对路由器管理员用户名与密码，或在路由器切换页重新登录。")
+        }
+        return nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Label("读取失败", systemImage: "exclamationmark.triangle")
                 .font(AppTypography.rowTitle).foregroundStyle(AppPalette.orange)
             Text(L10n.key(message)).font(AppTypography.secondary).foregroundStyle(AppPalette.muted)
                 .textSelection(.enabled)
+            if let recoveryHint {
+                Text(recoveryHint)
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(AppPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let retry {
-                Button("重试", action: retry)
+                Button("重试") {
+                    AppHaptics.light()
+                    retry()
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,6 +261,7 @@ struct CollapsibleGroup<Content: View>: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: expanded)
         .padding(AppSpacing.md)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppRadius.md))
     }
@@ -208,6 +286,7 @@ enum RealtimeMetric: String, CaseIterable, Identifiable {
 struct RealtimeChartView: View {
     let samples: [RealtimeSample]
     @State private var metric: RealtimeMetric = .load
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -217,6 +296,7 @@ struct RealtimeChartView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .sensoryFeedback(.selection, trigger: metric)
             if points.isEmpty {
                 EmptyStateView(title: "暂无实时数据", message: "轮询引擎正在采集，稍后将显示曲线。", symbol: "chart.line.uptrend.xyaxis")
                     // minHeight, not height (package D AX pass): at
@@ -249,6 +329,7 @@ struct RealtimeChartView: View {
                 ])
                 .frame(height: 160)
                 .chartXAxis(.hidden)
+                .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: metric)
             }
         }
         .padding(AppSpacing.md)
@@ -289,13 +370,18 @@ struct RealtimeChartView: View {
 /// how fresh its data is.
 struct RouterChromeHeader: View {
     @Environment(RouterStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var showingRouterPicker: Bool
 
     var body: some View {
         HStack(spacing: AppSpacing.md) {
-            Button { showingRouterPicker = true } label: {
+            Button {
+                AppHaptics.selection()
+                showingRouterPicker = true
+            } label: {
                 HStack(spacing: AppSpacing.sm) {
                     Image(systemName: "wifi.router").foregroundStyle(AppPalette.accent)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: AppSpacing.xs) {
                         Text(store.activeProfile?.name ?? L10n.string("未连接"))
                             .font(AppTypography.rowTitle).foregroundStyle(AppPalette.text)
@@ -303,9 +389,13 @@ struct RouterChromeHeader: View {
                             .font(AppTypography.metadata).foregroundStyle(AppPalette.muted).lineLimit(1)
                     }
                     Image(systemName: "chevron.down").font(AppTypography.metadata).foregroundStyle(AppPalette.muted)
+                        .accessibilityHidden(true)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("切换或添加路由器")
             .disabled(store.isMutating || store.pendingConfiguration != nil)
             Spacer()
             if store.capabilityIsFromCache {
@@ -314,13 +404,116 @@ struct RouterChromeHeader: View {
                 FreshnessBadge(freshness: store.freshnessPolicy.evaluate(
                     fetchedAt: store.capabilityUpdatedAt, now: Date()))
             }
-            Button { Task { await store.refresh() } } label: {
-                if store.isRefreshing { ProgressView() }
-                else { Image(systemName: "arrow.clockwise") }
+            Button {
+                AppHaptics.light()
+                Task { await store.refresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .symbolEffect(.rotate, isActive: store.isRefreshing && !reduceMotion)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .disabled(store.isRefreshing)
             .accessibilityLabel("刷新")
         }
+    }
+}
+
+// MARK: - Global non-blocking toast feedback
+
+enum ToastTone {
+    case success
+    case info
+    case warning
+    case error
+
+    var symbol: String {
+        switch self {
+        case .success: return "checkmark.circle.fill"
+        case .info: return "info.circle.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .error: return "xmark.circle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .success: return AppPalette.green
+        case .info: return AppPalette.accent
+        case .warning: return AppPalette.orange
+        case .error: return AppPalette.red
+        }
+    }
+}
+
+struct ToastItem: Identifiable, Equatable {
+    let id = UUID()
+    let message: String
+    let tone: ToastTone
+}
+
+@Observable
+@MainActor
+final class ToastCenter {
+    static let shared = ToastCenter()
+    private(set) var current: ToastItem?
+    private var dismissTask: Task<Void, Never>?
+
+    func show(_ message: String, tone: ToastTone = .info, duration: TimeInterval = 2.4) {
+        dismissTask?.cancel()
+        current = ToastItem(message: message, tone: tone)
+        switch tone {
+        case .success: AppHaptics.success()
+        case .warning: AppHaptics.warning()
+        case .error: AppHaptics.error()
+        case .info: AppHaptics.light()
+        }
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled else { return }
+            self?.dismiss()
+        }
+    }
+
+    func dismiss() {
+        dismissTask?.cancel()
+        dismissTask = nil
+        current = nil
+    }
+}
+
+struct ToastOverlay: View {
+    @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if let item = toastCenter.current {
+                Button {
+                    toastCenter.dismiss()
+                } label: {
+                    HStack(spacing: AppSpacing.sm) {
+                        Image(systemName: item.tone.symbol)
+                            .foregroundStyle(item.tone.tint)
+                            .accessibilityHidden(true)
+                        Text(L10n.key(item.message))
+                            .font(AppTypography.secondary.weight(.medium))
+                            .foregroundStyle(AppPalette.text)
+                            .lineLimit(2)
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.vertical, AppSpacing.md)
+                    .background(AppPalette.surface, in: Capsule())
+                    .overlay(Capsule().stroke(AppPalette.line, lineWidth: 0.75))
+                    .shadow(color: AppPalette.text.opacity(0.08), radius: 10, y: 4)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, AppSpacing.sm)
+                .padding(.horizontal, AppSpacing.lg)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(AppMotion.resolve(AppMotion.snappy, reduceMotion: reduceMotion), value: toastCenter.current?.id)
     }
 }
 
