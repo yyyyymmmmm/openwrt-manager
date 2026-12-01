@@ -54,7 +54,7 @@ targets:
         # TestFlight 线（codemagic.yaml 的 zirox-testflight）构建时用
         # agvtool 把构建号覆盖为 ASC 已有最大值 +1（或 Codemagic 构建
         # 号），不回写本文件——两条线互不干扰。
-        MARKETING_VERSION: "0.4.0"
+        MARKETING_VERSION: "1.0.1"
         CURRENT_PROJECT_VERSION: "7"
         SWIFT_STRICT_CONCURRENCY: minimal
         SUPPORTS_MACCATALYST: NO
@@ -86,7 +86,7 @@ targets:
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "0.4.0"
+        MARKETING_VERSION: "1.0.1"
         CURRENT_PROJECT_VERSION: "7"
         SWIFT_STRICT_CONCURRENCY: minimal
         CODE_SIGN_STYLE: Automatic

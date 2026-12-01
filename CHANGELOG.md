@@ -2,9 +2,9 @@
 
 按 Codemagic 构建编号（`zirox-ios` 工作流）倒序整理；每条一行人话 + 关键提交号。构建编号即用户真机验收的版本单位。日期均为 2026 年。
 
-## 12-01（v0.4.0 · build 7）
+## 12-01（v1.0.1 · build 7）
 
-- **v0.4.0** 大厂级交互与原生表单升级：修复全局搜索不可点击；新增 `AppMotion` / `AppHaptics` 动效与触觉体系（适配减弱动态效果）、全局悬浮 `ToastCenter`、`SkeletonGroup` 骨架屏与 `ErrorStateView` 场景化恢复引导；统一 8pt 间距与连续圆角令牌并补齐 `@ScaledMetric` 与无障碍标签；新增无线 Wi-Fi 与防火墙端口转发专用编辑表单（走 L4 事务门），补齐计划任务（Crontab）读写闭环与挂载点（fstab）配置编辑。（`8bb71c0`）
+- **v1.0.1** 大厂级交互与原生表单升级：修复全局搜索不可点击；新增 `AppMotion` / `AppHaptics` 动效与触觉体系（适配减弱动态效果）、全局悬浮 `ToastCenter`、`SkeletonGroup` 骨架屏与 `ErrorStateView` 场景化恢复引导；统一 8pt 间距与连续圆角令牌并补齐 `@ScaledMetric` 与无障碍标签；新增无线 Wi-Fi 与防火墙端口转发专用编辑表单（走 L4 事务门），补齐计划任务（Crontab）读写闭环与挂载点（fstab）配置编辑。（`8bb71c0`）
 
 ## 11-21
 
